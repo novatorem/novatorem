@@ -11,6 +11,7 @@ import json
 import os
 import random
 from io import BytesIO
+from urllib.parse import urlencode
 from typing import Any, Optional, Tuple
 
 import requests
@@ -588,6 +589,76 @@ def make_error_svg(message: str, status_code: int = 500) -> Response:
     return resp
 
 
+LIVE_HTML_TEMPLATE = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Now Playing (live)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #w { display: block; width: 100%; height: auto; }
+</style></head>
+<body>
+<img id="w" src="__SVG_SRC__" alt="">
+<script>
+(function () {
+  var img = document.getElementById('w');
+  var svgUrl = __SVG_URL__, jsonUrl = __JSON_URL__, interval = __INTERVAL__;
+  var lastKey = null;
+
+  function bust(u) { return u + (u.indexOf('?') === -1 ? '?' : '&') + '_t=' + Date.now(); }
+
+  function swap() {
+    var next = new Image();
+    next.onload = function () { img.src = next.src; };
+    next.src = bust(svgUrl);
+  }
+
+  function tick() {
+    fetch(bust(jsonUrl), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.key) return;
+        if (lastKey !== null && d.key !== lastKey) swap();
+        lastKey = d.key;
+      })
+      .catch(function () {})
+      .then(function () { setTimeout(tick, interval); });
+  }
+
+  tick();
+})();
+</script>
+</body></html>"""
+
+
+def make_live_html(base_path: str, passthrough: dict[str, str], interval_ms: int) -> str:
+    """
+    Build the self-updating HTML wrapper served by ?format=live.
+
+    The page renders the SVG in an <img> and polls ?format=json. When the track
+    key changes it preloads the next SVG and swaps it in, so the widget never
+    blanks and the page itself is never reloaded - which is what OBS needs.
+
+    Args:
+        base_path: Request path to build sibling URLs from
+        passthrough: Query args forwarded to the SVG (colors, compact, ...)
+        interval_ms: Poll period in milliseconds
+
+    Returns:
+        Complete HTML document as a string
+    """
+    svg_query = urlencode(passthrough)
+    svg_url = base_path + ("?" + svg_query if svg_query else "")
+    json_url = base_path + "?format=json"
+
+    return (
+        LIVE_HTML_TEMPLATE
+        .replace("__SVG_SRC__", escape_xml(svg_url))
+        .replace("__SVG_URL__", json.dumps(svg_url))
+        .replace("__JSON_URL__", json.dumps(json_url))
+        .replace("__INTERVAL__", str(interval_ms))
+    )
+
+
 # ============================================================================
 # Routes
 # ============================================================================
@@ -598,6 +669,26 @@ def make_error_svg(message: str, status_code: int = 500) -> Response:
 @app.route("/with_parameters")
 def catch_all(path: str) -> Response:
     """Main route handler - serves the SVG widget."""
+    output_format = request.args.get("format", "").lower()
+
+    # ?format=live -> HTML wrapper for OBS. Never calls the music service:
+    # the page polls ?format=json on its own and swaps the SVG on change.
+    if output_format == "live":
+        passthrough = {
+            k: v for k, v in request.args.items() if k not in ("format", "interval")
+        }
+        try:
+            interval_ms = max(2000, min(60000, int(request.args.get("interval", "10000"))))
+        except ValueError:
+            interval_ms = 10000
+
+        resp = Response(
+            make_live_html(request.path, passthrough, interval_ms),
+            mimetype="text/html",
+        )
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
     # Validate and sanitize color parameters
     raw_background = request.args.get("background_color", "")
     raw_border = request.args.get("border_color", "")
@@ -622,6 +713,21 @@ def catch_all(path: str) -> Response:
         return make_error_svg(e.message, e.status_code)
     except Exception as e:
         return make_error_svg(f"Error: {str(e)}", 500)
+
+    # ?format=json -> lightweight status for the live poller.
+    # Skips make_svg entirely: no album art download, no palette extraction.
+    if output_format == "json":
+        payload = {
+            "is_playing": bool(track_data.get("is_playing")),
+            "track_name": track_data.get("track_name", ""),
+            "artist_name": track_data.get("artist_name", ""),
+            "track_url": track_data.get("track_url", ""),
+        }
+        payload["key"] = "{is_playing}|{track_name}|{artist_name}".format(**payload)
+
+        resp = Response(json.dumps(payload), mimetype="application/json")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
 
     svg = make_svg(track_data, background_color, border_color, background_type, show_status, is_compact)
 
