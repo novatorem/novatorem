@@ -333,7 +333,7 @@
             <div class="blur-overlay"></div>
 
             <div class="main">
-                <a class="art" href="{{ song_uri }}" target="_blank" title="Open in {{ service_name | default('music app') }}">
+                <a class="art" href="{{ song_uri | e }}" target="_blank" title="Open in {{ service_name | default('music app') }}">
                     <img src="data:image/png;base64,{{ image }}" class="cover" alt="Album art" />
                 </a>
 
@@ -341,7 +341,7 @@
                     {% if show_status %}
                     <div class="status">{{ status }}</div>
                     {% endif %}
-                    <a href="{{ song_uri }}" target="_blank">
+                    <a href="{{ song_uri | e }}" target="_blank">
                         <div class="song {% if song_marquee.enabled %}has-marquee{% endif %}" title="{{ song_name }}">
                             {% if song_marquee.enabled %}
                             <span class="marquee-track" style="--scroll-duration: {{ song_marquee.duration }}s;">
@@ -357,7 +357,7 @@
                             {% endif %}
                         </div>
                     </a>
-                    <a href="{{ artist_uri }}" target="_blank">
+                    <a href="{{ artist_uri | e }}" target="_blank">
                         <div class="artist {% if artist_marquee.enabled %}has-marquee{% endif %}" title="{{ artist_name }}">
                             {% if artist_marquee.enabled %}
                             <span class="marquee-track" style="--scroll-duration: {{ artist_marquee.duration }}s;">

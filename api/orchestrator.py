@@ -119,9 +119,9 @@ def load_image_with_fallback(url: str) -> Tuple[str, ColorPalette, ColorPalette]
 
     # Try placeholder URL for random colors
     try:
-        image_data = ImageData(svg_config.placeholder_url)
+        image_data = ImageData(compact_svg_config.placeholder_url)
         return (
-            svg_config.placeholder_image,
+            compact_svg_config.placeholder_image,
             image_data.bar_palette,
             image_data.song_palette,
         )
@@ -130,7 +130,7 @@ def load_image_with_fallback(url: str) -> Tuple[str, ColorPalette, ColorPalette]
 
     # Use defaults
     return (
-        svg_config.placeholder_image,
+        compact_svg_config.placeholder_image,
         svg_config.default_bar_palette,
         svg_config.default_song_palette,
     )
@@ -323,7 +323,8 @@ def escape_xml(text: str) -> str:
     Returns:
         Escaped text safe for XML
     """
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    import html
+    return html.escape(text, quote=True)
 
 
 def calculate_marquee(text: str, font_size: int, container_width: int = 330) -> dict:
