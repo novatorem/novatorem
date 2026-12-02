@@ -1,12 +1,15 @@
 # Set Up
 
-This project supports two music services: **Spotify** and **Last.fm**. You only need to configure one of them.
+This project supports three music services: **Spotify**, **Last.fm**, and **ListenBrainz**. You only need to configure one of them.
 
-- If **both** are configured, Spotify takes priority.
+- Priority order when multiple are configured: **Spotify** → **Last.fm** → **ListenBrainz** (you can override this by setting `MUSIC_SERVICE=spotify|lastfm|listenbrainz`).
 - If only **Spotify** is configured, Spotify will be used.
 - If only **Last.fm** is configured, Last.fm will be used.
+- If only **ListenBrainz** is configured, ListenBrainz will be used.
 
 ## Quick Start (Local Development)
+
+Python 3.11 or newer is required.
 
 1. Copy `.env.example` to `.env` and fill in your credentials for at least one service (see below):
    ```bash
@@ -18,12 +21,15 @@ This project supports two music services: **Spotify** and **Last.fm**. You only 
    ```
 
 That's it. The launcher will create a virtual environment, install all dependencies, start the Flask server, and open a live preview in your browser at `http://127.0.0.1:5000/preview`.
+If an existing `.venv` is incomplete or was created on another platform, the launcher recreates it.
+Click a song title or its album art to open its track page. ListenBrainz tracks without a direct link fall back to an Apple Music search result.
+Cover art is resized before embedding in the SVG to keep widget responses compact.
 
 Press **Ctrl+C** to stop the server. Pass `--no-open` to skip opening the browser.
 
 ---
 
-## Option 1: Spotify API (Recommended)
+## Option 1: Spotify API (Premium Required)
 
 ### Spotify API App
 
@@ -36,6 +42,17 @@ Press **Ctrl+C** to stop the server. Pass `--no-open` to skip opening the browse
   - Add `https://example.com/callback`
 
 ## Refresh Token
+
+### Quick Local Helper (Recommended)
+
+Run the built-in OAuth helper (uses Python's standard library, no manual Base64 or `curl` needed):
+
+1. In your Spotify App's **Redirect URIs**, add `http://127.0.0.1:8888/callback`.
+2. Run:
+   ```bash
+   python scripts/setup_spotify.py
+   ```
+3. Authorize in your browser and copy the printed `SPOTIFY_*` lines into `.env`.
 
 ### Powershell
 
@@ -81,7 +98,7 @@ curl -X POST -H "Content-Type: application/x-www-form-urlencoded" -H "Authorizat
 
 ---
 
-## Option 2: Last.fm API
+## Option 2: Last.fm API (Premium Required)
 
 Last.fm is a simpler alternative that doesn't require OAuth setup. It only requires an API key and username.
 
@@ -111,6 +128,27 @@ You'll need these two environment variables:
 
 ---
 
+## Option 3: ListenBrainz API
+
+ListenBrainz is open-source and does not require OAuth or an API key for reading public listens — only your username is required.
+
+### Get Your ListenBrainz Username
+
+Your username is visible in your ListenBrainz profile URL:
+- `https://listenbrainz.org/user/{YOUR_USERNAME}`
+- This becomes `LISTENBRAINZ_USERNAME`
+
+### Optional: User Token
+
+For higher rate limits or authenticated access, you can find your user token in [ListenBrainz Settings](https://listenbrainz.org/settings/) and set `LISTENBRAINZ_TOKEN`.
+
+### Environment Variables for ListenBrainz
+
+- `LISTENBRAINZ_USERNAME` (or `LISTENBRAINZ_USER`) - Your ListenBrainz username (required)
+- `LISTENBRAINZ_TOKEN` - Your ListenBrainz user token (optional; enables higher rate limits and metadata lookup for unmapped playing-now tracks)
+
+---
+
 ## Deployment
 
 ### Deploy to Vercel
@@ -131,6 +169,10 @@ You'll need these two environment variables:
   **For Last.fm:**
     - `LAST_FM_API_KEY`
     - `LAST_FM_USERNAME`
+
+  **For ListenBrainz:**
+    - `LISTENBRAINZ_USERNAME`
+    - `LISTENBRAINZ_TOKEN` (optional)
 
 - Deploy!
 
@@ -165,6 +207,10 @@ You can now use the following in your readme:
 
 `[![Last.fm](https://USER_NAME.vercel.app/api/orchestrator)](https://www.last.fm/user/USER_NAME)`
 
+**For ListenBrainz users:**
+
+`[![ListenBrainz](https://USER_NAME.vercel.app/api/orchestrator)](https://listenbrainz.org/user/USER_NAME)`
+
 ## Customization
 
 ### URL Parameters
@@ -173,10 +219,14 @@ You can customize the appearance of your widget using URL query parameters:
 
 | Parameter | Description | Default | Example |
 |-----------|-------------|---------|---------|
-| `background_color` | Card background color (hex, without `#`) | `181414` | `0d1117` |
-| `border_color` | Card border color (hex, without `#`) | `181414` | `ffffff` |
+| `theme` | Built-in palette: `dark`, `light`, `transparent`, `dracula`, `nord`, `catppuccin` | `dark` | `dracula` |
+| `background_color` | Card background color override (hex, without `#`) | theme default | `0d1117` |
+| `border_color` | Card border color override (hex, without `#`) | theme default | `ffffff` |
 | `background_type` | Background style: `color`, `blur_dark`, or `blur_light` | `color` | `blur_dark` |
 | `show_status` | Show "Vibing to:" or "Recently played:" text | `false` | `true` |
+| `compact` | Use compact `400x80` layout | `false` | `true` |
+| `service` | Override active service (`spotify`, `lastfm`, `listenbrainz`) | auto | `listenbrainz` |
+| `redirect` | Redirect (`302`) directly to the resolved track URL | `false` | `true` |
 
 #### Background Types
 
@@ -216,67 +266,22 @@ Full customization with blur:
 https://USER_NAME.vercel.app/api/orchestrator?background_type=blur_dark&border_color=333333&show_status=true
 ```
 
-### Theme Templates
+### Theme Selection (No Git Edits Required)
 
-Change the widget theme by editing the `current-theme` property in `api/templates.json`:
+Pass `?theme=<name>` in the widget URL or set `NOVATOREM_THEME` in your environment variables:
 
-```json
-{
-    "current-theme": "dark",
-    "templates": {
-        "light": "spotify.html.j2",
-        "dark": "spotify-dark.html.j2",
-        "base": "base.html.j2"
-    }
-}
-```
+Available built-in themes:
+- `dark` — Dark card with album-extracted text & bar colors (default)
+- `light` — Transparent background, no border
+- `transparent` — Transparent background, no border
+- `dracula` — Dracula color palette
+- `nord` — Nord color palette
+- `catppuccin` — Catppuccin Mocha color palette
 
-Available themes:
-- `light` - Transparent background, no border
-- `dark` - Customizable background and border colors
+### Health Check & Diagnostics Endpoints
 
-### Creating Custom Themes
-
-To create your own theme:
-
-1. Create a new template file in `api/templates/` that extends `base.html.j2`:
-
-```jinja2
-{% extends "base.html.j2" %}
-
-{% block container_styles %}
-/* Your container styles */
-background-color: var(--background-color);
-border: 2px solid var(--border-color);
-{% endblock %}
-
-{% block theme_styles %}
-/* Your custom CSS overrides */
-.song {
-    font-weight: 700;
-}
-{% endblock %}
-```
-
-2. Add your theme to `templates.json`:
-
-```json
-{
-    "current-theme": "my-theme",
-    "templates": {
-        "light": "spotify.html.j2",
-        "dark": "spotify-dark.html.j2",
-        "my-theme": "my-theme.html.j2"
-    }
-}
-```
-
-### Health Check Endpoint
-
-A `/health` endpoint is available for monitoring:
-```
-https://USER_NAME.vercel.app/api/orchestrator/health
-```
+- `GET /health` — Lightweight liveness check (`{"status": "ok", ...}`)
+- `GET /api/health` — Secret-safe diagnostics including `active_provider`, `configured`, `upstream_reachable`, `upstream_status_code`, and `upstream_error_type`; for ListenBrainz, this checks the configured user's listens endpoint.
 
 ### Audio-Reactive Animations
 
@@ -288,8 +293,8 @@ The equalizer bars automatically sync to the music's characteristics:
 - Animation curves adjust based on **danceability**
 - High-energy tracks have more dramatic bar movements and subtle album art pulsing
 
-**For Last.fm users:**
-- If you also have Spotify configured, the widget will look up the track on Spotify to get audio features
+**For Last.fm / ListenBrainz users:**
+- If you also have Spotify configured (and optionally `MUSIC_SERVICE=lastfm` or `MUSIC_SERVICE=listenbrainz`), the widget will look up the track on Spotify to get audio features
 - Otherwise, sensible defaults are used (120 BPM, medium energy)
 
 This creates a unique visual experience for each track - calm songs have gentler animations, while energetic tracks have more dynamic, punchy visuals.

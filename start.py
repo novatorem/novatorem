@@ -42,23 +42,20 @@ def _python() -> Path:
     return VENV_DIR / "bin" / "python"
 
 
-def _pip() -> Path:
-    """Return the pip executable inside the venv."""
-    if sys.platform == "win32":
-        return VENV_DIR / "Scripts" / "pip.exe"
-    return VENV_DIR / "bin" / "pip"
-
-
 # ── steps ────────────────────────────────────────────────────────────────
 
 
 def ensure_venv() -> None:
     """Create a virtual environment if one doesn't exist yet."""
-    if VENV_DIR.exists():
+    venv_exists = VENV_DIR.exists()
+    if venv_exists and _python().is_file():
         print(f"  [ok] Virtual environment found at {VENV_DIR}")
         return
-    print("  [..] Creating virtual environment …")
-    venv.create(str(VENV_DIR), with_pip=True)
+    if venv_exists:
+        print("  [..] Recreating incomplete virtual environment …")
+    else:
+        print("  [..] Creating virtual environment …")
+    venv.create(str(VENV_DIR), clear=venv_exists, with_pip=True)
     print(f"  [ok] Virtual environment created at {VENV_DIR}")
 
 
@@ -66,7 +63,7 @@ def install_deps() -> None:
     """Install / update dependencies from requirements.txt."""
     print("  [..] Installing dependencies …")
     subprocess.check_call(
-        [str(_pip()), "install", "-q", "-r", str(REQUIREMENTS)],
+        [str(_python()), "-m", "pip", "install", "-q", "-r", str(REQUIREMENTS)],
         cwd=str(ROOT),
         stdout=subprocess.DEVNULL,
     )

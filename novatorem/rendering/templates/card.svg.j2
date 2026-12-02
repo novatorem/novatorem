@@ -1,43 +1,50 @@
-<svg 
-    viewBox="0 0 {{ width }} {{ height }}" 
-    preserveAspectRatio="xMidYMid meet" 
+<svg
+    viewBox="0 0 {{ width }} {{ height }}"
+    preserveAspectRatio="xMidYMid meet"
     style="width: 100%; height: auto; display: block; max-width: {{ width }}px;"
-    xmlns="http://www.w3.org/2000/svg" 
+    xmlns="http://www.w3.org/2000/svg"
     xmlns:xlink="http://www.w3.org/1999/xlink">
 
-    {# ── SVG-level style: bar animations (applies to native <rect> elements) ── #}
     <style>
         .bar {
-            /* shape-rendering: crispEdges; Removed for smooth path rendering */
-            opacity: 0.85;
+            opacity: 0.72;
             transform-box: fill-box;
             transform-origin: center bottom;
             animation-name: pulse, barcolor;
             animation-iteration-count: infinite, infinite;
             animation-direction: alternate, normal;
-            animation-timing-function: ease-out, linear;
+            animation-timing-function: ease-in-out, linear;
         }
+
+        {% if is_offline %}
+        .bar {
+            animation-play-state: paused;
+            opacity: 0.35;
+        }
+        {% endif %}
 
         @keyframes pulse {
-            0%   { transform: scaleY(0.50); }
-            100% { transform: scaleY(1); }
+            0%   { transform: scaleY(var(--pulse-low, 0.2)); }
+            100% { transform: scaleY(var(--pulse-high, 0.8)); }
         }
 
-        {{ bar_css | safe }}
+        {{ bar_css }}
     </style>
 
     <foreignObject width="{{ width }}" height="{{ height }}" x="0" y="0">
         <div xmlns="http://www.w3.org/1999/xhtml" class="container {% if use_blur_background %}blur-bg{% endif %} {% if blur_is_dark %}blur-dark{% else %}blur-light{% endif %}">
             <style>
                 :root {
-                    /* Colors (runtime — from request params + palette extraction) */
-                    --background-color: #{{ background_color }};
-                    --border-color: #{{ border_color }};
+                    --card-bg: {{ card_bg }};
+                    --card-border: {{ card_border }};
+                    --card-border-width: {{ card_border_width }}px;
+                    --title-fg: {{ title_fg }};
+                    --sub-fg: {{ sub_fg }};
+                    --bar-color: {{ bar_color }};
                     --song-color-1: rgb({{ song_palette[0][0] }}, {{ song_palette[0][1] }}, {{ song_palette[0][2] }});
                     --song-color-2: rgb({{ song_palette[1][0] }}, {{ song_palette[1][1] }}, {{ song_palette[1][2] }});
                     --bar-color-1: rgb({{ bar_palette[0][0] }}, {{ bar_palette[0][1] }}, {{ bar_palette[0][2] }});
 
-                    /* Dimensions, layout (all from config.py via orchestrator) */
                     --border-radius: {{ border_radius }}px;
                     --album-size: {{ album_size }}px;
                     --widget-border-width: {{ widget_border_width }}px;
@@ -50,11 +57,9 @@
                     --eq-spacer-margin-top: {{ eq_spacer_margin_top }}px;
                     --artist-margin-top: {{ artist_margin_top }}px;
 
-                    /* Blur (from config.py) */
                     --blur-amount: {{ blur_amount }}px;
                     --blur-overlay-opacity: {{ blur_overlay_opacity }};
 
-                    /* Audio-reactive (computed at render time) */
                     --beat-duration: {{ beat_duration_ms }}ms;
                     --glow-intensity: {{ energy * 0.6 }};
                     --bar-glow: rgba({{ bar_palette[1][0] }}, {{ bar_palette[1][1] }}, {{ bar_palette[1][2] }}, var(--glow-intensity));
@@ -73,16 +78,13 @@
                     border-radius: var(--border-radius);
                     padding: var(--widget-padding-top) var(--widget-padding-right) var(--widget-padding-bottom) var(--widget-padding-left);
                     overflow: hidden;
-                    {% block container_styles %}
-                    background-color: var(--background-color);
-                    border: var(--widget-border-width) solid var(--border-color);
-                    {% endblock %}
+                    background-color: var(--card-bg);
+                    border: var(--card-border-width) solid var(--card-border);
                 }
 
-                /* Blurred background styles */
                 .container.blur-bg {
                     background: transparent;
-                    border: var(--widget-border-width) solid var(--border-color);
+                    border: var(--widget-border-width) solid var(--card-border);
                 }
 
                 .blur-background {
@@ -97,7 +99,7 @@
                     right: -20px;
                     bottom: -20px;
                     z-index: -2;
-                    background-image: url("data:image/png;base64,{{ image }}");
+                    background-image: url("data:{{ image_mime }};base64,{{ image }}");
                     background-size: cover;
                     background-position: center;
                     filter: blur(var(--blur-amount)) saturate(1.2);
@@ -127,7 +129,6 @@
                     background: rgba(255, 255, 255, var(--blur-overlay-opacity));
                 }
 
-                /* Text shadow for blur backgrounds (keeps default gradient colors) */
                 .container.blur-bg.blur-dark .song-text,
                 .container.blur-bg.blur-dark .artist-text,
                 .container.blur-bg.blur-dark .status {
@@ -173,7 +174,6 @@
                     align-items: center;
                 }
 
-                /* --- Song / Artist clip containers --- */
                 .song, .artist {
                     width: 100%;
                     overflow: hidden;
@@ -189,18 +189,15 @@
                     margin-top: var(--artist-margin-top);
                 }
 
-                /* --- Inner text spans (carry gradient + scroll) --- */
                 .song-text {
                     display: inline-block;
                     white-space: nowrap;
                     font-size: {{ song_font_size }}px;
                     font-weight: 500;
+                    color: var(--title-fg);
                     background: linear-gradient(125deg, var(--song-color-1), var(--song-color-2));
                     background-size: 200% 100%;
                     background-position: 0% 50%;
-                    -webkit-text-fill-color: transparent;
-                    -webkit-background-clip: text;
-                    background-clip: text;
                     animation: gradient 15s ease infinite;
                     transition: opacity 0.2s ease;
                     filter: drop-shadow(0 0 1px rgba(0,0,0,0.8))
@@ -211,12 +208,11 @@
                     display: inline-block;
                     white-space: nowrap;
                     font-size: {{ artist_font_size }}px;
+                    color: var(--sub-fg);
+                    opacity: 0.92;
                     background: linear-gradient(-125deg, var(--song-color-1), var(--song-color-2));
                     background-size: 200% 100%;
                     background-position: 0% 50%;
-                    -webkit-text-fill-color: transparent;
-                    -webkit-background-clip: text;
-                    background-clip: text;
                     animation: gradient 12s ease infinite;
                     transition: opacity 0.2s ease;
                     filter: drop-shadow(0 0 1px rgba(0,0,0,0.8))
@@ -228,11 +224,6 @@
                     opacity: 0.8;
                 }
 
-                /* --- Marquee: continuous ticker ---
-                   translateX(-50%) gives pixel-perfect loop alignment.
-                   The tiny margin-left change keeps the layout engine
-                   engaged so the browser cannot cull off-screen content
-                   in SVG foreignObject. */
                 .marquee-track {
                     display: flex;
                     white-space: nowrap;
@@ -267,21 +258,26 @@
                     height: var(--album-size);
                     border-radius: var(--border-radius);
                     object-fit: cover;
+                    border: 1px solid rgba(255, 255, 255, 0.16);
+                    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.24);
                     transition: transform 0.2s ease, box-shadow 0.2s ease;
                 }
 
                 .container.blur-bg .cover {
                     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
                 }
-                
-                /* Add glow effect to album art matching the palette */
+
+                .container.blur-bg.blur-light .cover {
+                    border-color: rgba(0, 0, 0, 0.16);
+                    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+                }
+
                 .container.blur-bg.blur-dark .cover {
-                    box-shadow: 
+                    box-shadow:
                         0 4px 15px rgba(0, 0, 0, 0.4),
                         0 0 20px var(--bar-glow);
                 }
 
-                /* Spacer reserves vertical space where SVG bars are overlaid */
                 #bars-spacer {
                     height: var(--eq-spacer-height);
                     margin-top: var(--eq-spacer-margin-top);
@@ -295,18 +291,40 @@
                     opacity: 0.7;
                     background: linear-gradient(-125deg, var(--song-color-1), var(--song-color-2));
                     background-size: 200% 100%;
-                    -webkit-text-fill-color: transparent;
-                    -webkit-background-clip: text;
-                    background-clip: text;
                     animation: gradient 17s ease infinite;
-                    /* Contrasting outline for legibility */
                     filter: drop-shadow(0 0 1px rgba(0,0,0,0.8))
                             drop-shadow(0 0 2px rgba(0,0,0,0.5));
+                }
+
+                @supports (background-clip: text) or (-webkit-background-clip: text) {
+                    .song-text,
+                    .artist-text,
+                    .status {
+                        -webkit-text-fill-color: transparent;
+                        -webkit-background-clip: text;
+                        background-clip: text;
+                    }
                 }
 
                 a {
                     text-decoration: none;
                     display: block;
+                }
+
+                a:focus-visible {
+                    outline: 2px solid var(--title-fg);
+                    outline-offset: 2px;
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    *,
+                    *::before,
+                    *::after {
+                        animation-duration: 0.01ms !important;
+                        animation-iteration-count: 1 !important;
+                        scroll-behavior: auto !important;
+                        transition-duration: 0.01ms !important;
+                    }
                 }
 
                 div {
@@ -324,24 +342,25 @@
                         background-position: 0% 50%;
                     }
                 }
-
-                {% block theme_styles %}{% endblock %}
             </style>
 
-            <!-- Blurred background layer -->
             <div class="blur-background"></div>
             <div class="blur-overlay"></div>
 
             <div class="main">
-                <a class="art" href="{{ song_uri | e }}" target="_blank" title="Open in {{ service_name | default('music app') }}">
-                    <img src="data:image/png;base64,{{ image }}" class="cover" alt="Album art" />
+                <a class="art" href="{{ song_uri }}" target="_blank" rel="noopener noreferrer"
+                   title="Open in {{ service_name }}"
+                   aria-label="Listen to {{ song_name }} by {{ artist_name }} on {{ service_name }}">
+                    <img src="data:{{ image_mime }};base64,{{ image }}" class="cover"
+                         alt="Album art for {{ song_name }} by {{ artist_name }}" />
                 </a>
 
                 <div class="content">
                     {% if show_status %}
                     <div class="status">{{ status }}</div>
                     {% endif %}
-                    <a href="{{ song_uri | e }}" target="_blank">
+                    <a href="{{ song_uri }}" target="_blank" rel="noopener noreferrer"
+                       aria-label="Listen to {{ song_name }} by {{ artist_name }} on {{ service_name }}">
                         <div class="song {% if song_marquee.enabled %}has-marquee{% endif %}" title="{{ song_name }}">
                             {% if song_marquee.enabled %}
                             <span class="marquee-track" style="--scroll-duration: {{ song_marquee.duration }}s;">
@@ -357,7 +376,8 @@
                             {% endif %}
                         </div>
                     </a>
-                    <a href="{{ artist_uri | e }}" target="_blank">
+                    <a href="{{ artist_uri }}" target="_blank" rel="noopener noreferrer"
+                       aria-label="View {{ artist_name }} artist page">
                         <div class="artist {% if artist_marquee.enabled %}has-marquee{% endif %}" title="{{ artist_name }}">
                             {% if artist_marquee.enabled %}
                             <span class="marquee-track" style="--scroll-duration: {{ artist_marquee.duration }}s;">
@@ -376,12 +396,10 @@
                     <div id="bars-spacer"></div>
                 </div>
             </div>
-
         </div>
     </foreignObject>
 
-    {# ── Native SVG bars — painted on top of foreignObject, scale as vectors ── #}
     <g id="bars">
-        {{ bar_svg | safe }}
+        {{ bar_svg }}
     </g>
 </svg>

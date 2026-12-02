@@ -1,8 +1,28 @@
- {
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
       "source": "/",
-      "destination": "https://github.com/novatorem/novatorem"
+      "destination": "https://github.com/novatorem/novatorem",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/orchestrator"
+    },
+    {
+      "source": "/redirect",
+      "destination": "/api/orchestrator"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/orchestrator"
+    },
+    {
+      "source": "/preview",
+      "destination": "/api/orchestrator"
     }
   ]
 }
