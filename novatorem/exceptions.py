@@ -1,8 +1,4 @@
-"""
-Custom exceptions for the music widget application.
-
-Provides specific exception types for better error handling and user feedback.
-"""
+"""Custom exceptions for the Novatorem widget application."""
 
 from __future__ import annotations
 
@@ -10,7 +6,7 @@ from __future__ import annotations
 class MusicWidgetError(Exception):
     """Base exception for all music widget errors."""
 
-    def __init__(self, message: str, status_code: int = 500):
+    def __init__(self, message: str, status_code: int = 500) -> None:
         self.message = message
         self.status_code = status_code
         super().__init__(self.message)
@@ -19,24 +15,24 @@ class MusicWidgetError(Exception):
 class ConfigurationError(MusicWidgetError):
     """Raised when required configuration is missing or invalid."""
 
-    def __init__(self, message: str):
+    def __init__(self, message: str) -> None:
         super().__init__(message, status_code=500)
 
 
 class ServiceNotConfiguredError(ConfigurationError):
     """Raised when no music service is configured."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(
             "No music service configured. "
-            "Set SPOTIFY_* or LAST_FM_* environment variables."
+            "Set SPOTIFY_*, LAST_FM_*, or LISTENBRAINZ_* environment variables."
         )
 
 
 class AuthenticationError(MusicWidgetError):
     """Raised when authentication with a music service fails."""
 
-    def __init__(self, service: str, details: str = ""):
+    def __init__(self, service: str, details: str = "") -> None:
         message = f"Authentication failed with {service}"
         if details:
             message += f": {details}"
@@ -44,10 +40,12 @@ class AuthenticationError(MusicWidgetError):
 
 
 class APIError(MusicWidgetError):
-    """Raised when an API request fails."""
+    """Raised when an upstream API request fails."""
 
-    def __init__(self, service: str, status_code: int, details: str = ""):
-        message = f"{service} API error (HTTP {status_code})"
+    def __init__(self, service: str, upstream_status: int, details: str = "") -> None:
+        self.service = service
+        self.upstream_status = upstream_status
+        message = f"{service} API error (HTTP {upstream_status})"
         if details:
             message += f": {details}"
         super().__init__(message, status_code=502)
@@ -56,17 +54,14 @@ class APIError(MusicWidgetError):
 class NoTracksError(MusicWidgetError):
     """Raised when no tracks are available from the service."""
 
-    def __init__(self, service: str):
-        super().__init__(
-            f"No tracks available from {service}",
-            status_code=204
-        )
+    def __init__(self, service: str) -> None:
+        super().__init__(f"No tracks available from {service}", status_code=204)
 
 
 class ImageProcessingError(MusicWidgetError):
     """Raised when image loading or processing fails."""
 
-    def __init__(self, details: str = ""):
+    def __init__(self, details: str = "") -> None:
         message = "Failed to process album art"
         if details:
             message += f": {details}"
@@ -76,7 +71,7 @@ class ImageProcessingError(MusicWidgetError):
 class InvalidParameterError(MusicWidgetError):
     """Raised when a request parameter is invalid."""
 
-    def __init__(self, param_name: str, details: str = ""):
+    def __init__(self, param_name: str, details: str = "") -> None:
         message = f"Invalid parameter: {param_name}"
         if details:
             message += f" - {details}"

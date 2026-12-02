@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   now-playing:
     build: .
@@ -8,7 +6,8 @@ services:
     ports:
       - "5000:5000"
     volumes:
-      - ./api:/api
+      - ./novatorem:/app/novatorem
+      - ./api:/app/api
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
       interval: 30s

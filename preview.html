@@ -4,69 +4,351 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Novatorem – Now Playing Widget Preview</title>
+  <title>Novatorem — Widget Gallery</title>
   <style>
+    :root {
+      color-scheme: dark;
+      --page: #0c0e13;
+      --surface: #151820;
+      --surface-raised: #1b1f29;
+      --line: rgba(255, 255, 255, 0.09);
+      --text: #edf0f7;
+      --muted: #9da5b5;
+      --accent: #c1a2ff;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: system-ui, sans-serif;
-      background: #1a1a1a;
-      color: #e0e0e0;
-      padding: 2rem;
+      min-height: 100vh;
       margin: 0;
+      padding: clamp(1rem, 4vw, 3rem);
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(120, 87, 190, 0.16), transparent 34rem),
+        var(--page);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(100%, 1120px);
+      margin-inline: auto;
+    }
+
+    .hero {
+      padding: clamp(1.25rem, 4vw, 2.5rem);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(28, 31, 43, 0.96), rgba(17, 19, 27, 0.92));
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+    }
+
+    .eyebrow {
+      margin: 0 0 0.8rem;
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
     }
 
     h1 {
-      font-size: 1.25rem;
-      margin-bottom: 0.5rem;
+      margin: 0;
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      letter-spacing: -0.045em;
+      line-height: 1.05;
     }
 
+    .intro {
+      max-width: 38rem;
+      margin: 1rem 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 1.5rem;
+    }
+
+    .hero-links a,
+    .filter-button {
+      min-height: 2.5rem;
+      padding: 0.65rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.88rem;
+      text-decoration: none;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .hero-links a:hover,
+    .filter-button:hover {
+      border-color: rgba(193, 162, 255, 0.48);
+      background: rgba(193, 162, 255, 0.1);
+    }
+
+    .hero-links a:first-child {
+      border-color: transparent;
+      background: var(--accent);
+      color: #17121f;
+      font-weight: 650;
+    }
+
+    .gallery {
+      margin-top: clamp(2rem, 5vw, 3.25rem);
+    }
+
+    .gallery-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    h2,
+    h3,
     p {
-      color: #888;
-      margin: 0 0 1rem;
+      margin-top: 0;
+    }
+
+    h2 {
+      margin-bottom: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.025em;
+    }
+
+    .gallery-hint,
+    .preview-count {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .filter-button {
+      cursor: pointer;
+    }
+
+    .filter-button[aria-pressed="true"] {
+      border-color: rgba(193, 162, 255, 0.5);
+      background: rgba(193, 162, 255, 0.14);
+      color: #e7d9ff;
+    }
+
+    .filter-button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+      gap: 1rem;
     }
 
     .widget-wrap {
-      margin-bottom: 2rem;
+      min-width: 0;
       padding: 1rem;
-      background: #252525;
-      border-radius: 8px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(145deg, var(--surface-raised), var(--surface));
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+
+    .widget-wrap:hover {
+      transform: translateY(-2px);
+      border-color: rgba(193, 162, 255, 0.32);
+    }
+
+    .widget-wrap[hidden] {
+      display: none;
+    }
+
+    .preview-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .preview-meta h3 {
+      overflow: hidden;
+      margin: 0;
+      color: #e4e8f1;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .category {
+      flex: 0 0 auto;
+      padding: 0.28rem 0.55rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.68rem;
+      letter-spacing: 0.025em;
+    }
+
+    .widget-wrap a {
+      display: block;
     }
 
     .widget-wrap img {
       display: block;
-      border-radius: 5px;
+      width: 100%;
+      height: auto;
     }
 
-    a {
-      color: #58a6ff;
+    .preview-count {
+      min-height: 1.25rem;
+      margin-top: 0.9rem;
+    }
+
+    @media (max-width: 540px) {
+      .gallery-heading {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .widget-wrap {
+        padding: 0.8rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 
 <body>
-  <h1>Novatorem – Now Playing Widget Preview</h1>
-  <p>Quick start: <code>python start.py</code> or <code>npm start</code> &mdash; see <a href="/">raw SVG endpoint</a>
-  </p>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Now playing · Local preview</p>
+      <h1>Novatorem Widget Gallery</h1>
+      <p class="intro">
+        A live look at the available themes, backgrounds, and layouts. Click a widget to open its current track.
+      </p>
+      <nav class="hero-links" aria-label="Project links">
+        <a href="/">View raw SVG</a>
+        <a href="/api/health">Service diagnostics</a>
+      </nav>
+    </header>
 
-  <div class="widget-wrap">
-    <strong>Default</strong>
-    <a href="/redirect"><img src="/" alt="Now Playing (default)" width="540" height="135" /></a>
-  </div>
+    <section class="gallery" aria-labelledby="gallery-title">
+      <div class="gallery-heading">
+        <div>
+          <h2 id="gallery-title">Explore the widget</h2>
+          <p class="gallery-hint">Preview cards use your configured music provider.</p>
+        </div>
+      </div>
 
-  <div class="widget-wrap">
-    <strong>Blur dark + white border</strong>
-    <a href="/redirect"><img src="/?background_type=blur_dark&border_color=ffffff" alt="Now Playing" width="540"
-        height="135" /></a>
-  </div>
+      <div class="filters" role="group" aria-label="Filter widget previews">
+        <button class="filter-button" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter-button" type="button" data-filter="theme" aria-pressed="false">Themes</button>
+        <button class="filter-button" type="button" data-filter="background" aria-pressed="false">Backgrounds</button>
+        <button class="filter-button" type="button" data-filter="other" aria-pressed="false">More</button>
+      </div>
 
-  <div class="widget-wrap">
-    <strong>Custom</strong>
-    <a href="/redirect"><img src="/?background_type=blur_light&border_color=000000" alt="Custom" /></a>
-  </div>
-  <div class="widget-wrap">
-    <strong>Compact Mode</strong>
-    <a href="/redirect?compact=true"><img src="/?compact=true&background_type=blur_dark&border_color=ffffff"
-        alt="Compact Mode" width="400" height="80" /></a>
-  </div>
+      <div class="grid" id="preview-grid">
+        <article class="widget-wrap" data-category="theme">
+          <div class="preview-meta"><h3>Default · Dark</h3><span class="category">Theme</span></div>
+          <a href="/redirect"><img src="/" alt="Now Playing in the default dark theme" width="540" height="135"></a>
+        </article>
+
+        <article class="widget-wrap" data-category="background">
+          <div class="preview-meta"><h3>Blur Dark + Status</h3><span class="category">Background</span></div>
+          <a href="/redirect"><img src="/?background_type=blur_dark&border_color=ffffff&show_status=true" alt="Widget with a dark blurred background" width="540" height="135"></a>
+        </article>
+
+        <article class="widget-wrap" data-category="background">
+          <div class="preview-meta"><h3>Blur Light</h3><span class="category">Background</span></div>
+          <a href="/redirect"><img src="/?background_type=blur_light&border_color=000000" alt="Widget with a light blurred background" width="540" height="135"></a>
+        </article>
+
+        <article class="widget-wrap" data-category="theme">
+          <div class="preview-meta"><h3>Dracula</h3><span class="category">Theme</span></div>
+          <a href="/redirect"><img src="/?theme=dracula&show_status=true" alt="Widget in the Dracula theme" width="540" height="135"></a>
+        </article>
+
+        <article class="widget-wrap" data-category="theme">
+          <div class="preview-meta"><h3>Nord</h3><span class="category">Theme</span></div>
+          <a href="/redirect"><img src="/?theme=nord&show_status=true" alt="Widget in the Nord theme" width="540" height="135"></a>
+        </article>
+
+        <article class="widget-wrap" data-category="theme">
+          <div class="preview-meta"><h3>Catppuccin</h3><span class="category">Theme</span></div>
+          <a href="/redirect"><img src="/?theme=catppuccin&show_status=true" alt="Widget in the Catppuccin theme" width="540" height="135"></a>
+        </article>
+
+        <article class="widget-wrap" data-category="other">
+          <div class="preview-meta"><h3>Compact</h3><span class="category">Layout</span></div>
+          <a href="/redirect"><img src="/?compact=true&background_type=blur_dark&border_color=ffffff" alt="Widget in compact layout" width="400" height="80"></a>
+        </article>
+
+        <article class="widget-wrap" data-category="other">
+          <div class="preview-meta"><h3>ListenBrainz</h3><span class="category">Provider</span></div>
+          <a href="/redirect?service=listenbrainz"><img src="/api/listenbrainz?show_status=true" alt="Widget using ListenBrainz playback" width="540" height="135"></a>
+        </article>
+      </div>
+      <p class="preview-count" id="preview-count" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script>
+    const filterButtons = document.querySelectorAll(".filter-button");
+    const previewCards = document.querySelectorAll(".widget-wrap");
+    const previewCount = document.getElementById("preview-count");
+
+    function showPreviews(filter) {
+      let visibleCount = 0;
+      previewCards.forEach((card) => {
+        const visible = filter === "all" || card.dataset.category === filter;
+        card.hidden = !visible;
+        visibleCount += Number(visible);
+      });
+      previewCount.textContent = `Showing ${visibleCount} preview${visibleCount === 1 ? "" : "s"}`;
+    }
+
+    filterButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        filterButtons.forEach((item) => {
+          item.setAttribute("aria-pressed", String(item === button));
+        });
+        showPreviews(button.dataset.filter || "all");
+      });
+    });
+
+    showPreviews("all");
+  </script>
 </body>
 
 </html>

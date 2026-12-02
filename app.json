@@ -1,20 +1,28 @@
 {
     "name": "novatorem",
-    "description": "Realtime profile Readme displaying currently playing song using Spotify or Last.fm API.",
+    "description": "Realtime profile Readme displaying currently playing song using Spotify, Last.fm, or ListenBrainz API.",
     "scripts": {
-        "postdeploy": "gunicorn --workers=1 api.orchestrator:app"
+        "postdeploy": "gunicorn --workers=2 --threads=4 --timeout=15 api.orchestrator:app"
     },
     "env": {
+        "MUSIC_SERVICE": {
+            "description": "Optional preferred service when multiple are configured (spotify, lastfm, or listenbrainz)",
+            "required": false
+        },
+        "NOVATOREM_THEME": {
+            "description": "Default card theme (dark, light, transparent, dracula, nord, catppuccin)",
+            "required": false
+        },
         "SPOTIFY_CLIENT_ID": {
             "description": "Spotify application client ID (required for Spotify)",
             "required": false
         },
-        "SPOTIFY_REFRESH_TOKEN": {
-            "description": "Spotify OAuth refresh token (required for Spotify)",
+        "SPOTIFY_CLIENT_SECRET": {
+            "description": "Spotify application client secret (SPOTIFY_SECRET_ID also supported)",
             "required": false
         },
-        "SPOTIFY_SECRET_ID": {
-            "description": "Spotify application client secret (required for Spotify)",
+        "SPOTIFY_REFRESH_TOKEN": {
+            "description": "Spotify OAuth refresh token (required for Spotify)",
             "required": false
         },
         "LAST_FM_API_KEY": {
@@ -23,6 +31,14 @@
         },
         "LAST_FM_USERNAME": {
             "description": "Last.fm username (required for Last.fm)",
+            "required": false
+        },
+        "LISTENBRAINZ_USERNAME": {
+            "description": "ListenBrainz username (required for ListenBrainz)",
+            "required": false
+        },
+        "LISTENBRAINZ_TOKEN": {
+            "description": "Optional ListenBrainz user token",
             "required": false
         }
     },

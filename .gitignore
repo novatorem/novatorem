@@ -4,6 +4,13 @@
 # Environment variables
 .env
 
-# Pycache
-__pycache__
-.venv
+# Pycache & virtual environments
+__pycache__/
+.venv/
+
+# Build & tool caches
+*.egg-info/
+.coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
